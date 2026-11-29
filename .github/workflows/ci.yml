@@ -30,7 +30,11 @@ jobs:
       - name: Gitleaks
         run: |
           mkdir -p reports
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 \
+          docker run --rm -v "$PWD:/repo" \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/repo \
+            zricethezav/gitleaks:v8.21.2 \
             detect --source=/repo --redact --exit-code 1 \
             --report-format=json --report-path=/repo/reports/gitleaks.json
       - uses: actions/upload-artifact@v4
@@ -66,6 +70,7 @@ jobs:
         with:
           name: report-bandit
           path: reports/
+          if-no-files-found: ignore
 
   # ───────────── 3. Tests ─────────────
   tests:
@@ -91,6 +96,7 @@ jobs:
         with:
           name: report-tests
           path: reports/
+          if-no-files-found: ignore
 
   # ───────────── 4. Audit des dépendances (SCA) ─────────────
   dependency-audit:
@@ -112,6 +118,7 @@ jobs:
         with:
           name: report-pip-audit
           path: reports/
+          if-no-files-found: ignore
 
   # ───────────── 5. Lint & scan de configuration du Dockerfile ─────────────
   dockerfile-lint:
@@ -128,7 +135,7 @@ jobs:
           output-file: hadolint.txt
           no-fail: false
       - name: Trivy config (misconfigurations)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           scan-type: config
           scan-ref: .
@@ -179,7 +186,7 @@ jobs:
           name: docker-image
           path: /tmp
       - name: Trivy image scan
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.35.0
         with:
           input: /tmp/image.tar
           severity: CRITICAL,HIGH
@@ -206,7 +213,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: docker-imag e
+          name: docker-image
           path: /tmp
       - name: Charger l'image scannée
         run: docker load -i /tmp/image.tar
