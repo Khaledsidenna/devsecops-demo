@@ -176,6 +176,7 @@ jobs:
           retention-days: 1
 
   # ───────────── 7. Scan de l'image (bloquant) ─────────────
+  # ───────────── 7. Scan de l'image (bloquant) ─────────────
   image-scan:
     name: 🛡️ Scan image (Trivy)
     runs-on: ubuntu-latest
@@ -194,6 +195,9 @@ jobs:
           exit-code: "1"
           format: table
           output: trivy-image.txt
+      - name: Afficher le rapport
+        if: always()
+        run: cat trivy-image.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
